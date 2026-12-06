@@ -1,0 +1,27 @@
+{
+  "name": "Delícias da Jane - Doces & Sobremesas",
+  "short_name": "Delícias da Jane",
+  "description": "Confeitaria artesanal Delícias da Jane — Doces, sobremesas, bolos no pote e delícias feitas com carinho.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FAF7F5",
+  "theme_color": "#E08A87",
+  "lang": "pt-BR",
+  "categories": ["food", "shopping"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
