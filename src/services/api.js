@@ -48,7 +48,7 @@ async function apiGet(params) {
   try {
     return JSON.parse(text);
   } catch {
-    throw new Error('Resposta inválida do servidor Google Apps Script.');
+    throw new Error('Não foi possível conectar agora. Tente novamente em instantes.');
   }
 }
 
@@ -69,7 +69,7 @@ async function apiPost(payload) {
   try {
     return JSON.parse(text);
   } catch {
-    throw new Error('Resposta inválida do servidor ao salvar.');
+    throw new Error('Não foi possível concluir agora. Tente novamente em instantes.');
   }
 }
 

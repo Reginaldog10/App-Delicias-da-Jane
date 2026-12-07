@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   RotateCcw,
   MessageCircle,
@@ -7,9 +7,6 @@ import {
   Smartphone,
   Clock,
   Receipt,
-  Settings2,
-  CheckCircle2,
-  Loader2,
 } from 'lucide-react';
 import {
   buildWhatsAppOrderMessage,
@@ -18,12 +15,6 @@ import {
   formatDateTimeBR,
   isSim,
 } from '../utils/format';
-import {
-  API_URL,
-  getActiveApiUrl,
-  setCustomApiUrl,
-  testApiConnection,
-} from '../services/api';
 
 export default function OrdersInfoView({
   orderHistory,
@@ -32,36 +23,8 @@ export default function OrdersInfoView({
   onOpenAdmin,
   canInstallPwa,
   onInstallPwa,
-  onReloadCatalog,
-  onShowToast,
 }) {
-  const [showApiConfig, setShowApiConfig] = useState(false);
-  const [apiUrlInput, setApiUrlInput] = useState(getActiveApiUrl());
-  const [testingApi, setTestingApi] = useState(false);
-
   const lojaAberta = String(config?.Status_Loja || 'ABERTA').toUpperCase() !== 'FECHADA';
-
-  const handleTestAndSaveApi = async () => {
-    setTestingApi(true);
-    try {
-      await testApiConnection(apiUrlInput);
-      setCustomApiUrl(apiUrlInput);
-      onShowToast('Conexão com o Google Apps Script validada e salva!', 'success');
-      onReloadCatalog();
-      setShowApiConfig(false);
-    } catch (err) {
-      onShowToast(err.message || 'Falha ao conectar na URL informada.', 'error');
-    } finally {
-      setTestingApi(false);
-    }
-  };
-
-  const handleResetApi = () => {
-    setApiUrlInput(API_URL);
-    setCustomApiUrl(API_URL);
-    onShowToast('URL padrão da loja restaurada.', 'info');
-    onReloadCatalog();
-  };
 
   return (
     <div className="space-y-6 pb-8">
@@ -243,9 +206,9 @@ export default function OrdersInfoView({
         )}
       </section>
 
-      {/* Rodapé discreto: Área da Jane + Config API */}
-      <section className="rounded-3xl bg-white/70 border border-[#F3DFDD] p-4 space-y-3">
-        <div className="flex items-center justify-between flex-wrap gap-2">
+      {/* Rodapé discreto: Área da Jane */}
+      <section className="rounded-3xl bg-white/70 border border-[#F3DFDD] p-4">
+        <div className="flex items-center justify-between">
           <button
             type="button"
             onClick={onOpenAdmin}
@@ -254,53 +217,7 @@ export default function OrdersInfoView({
             <Lock className="w-3.5 h-3.5 text-[#E08A87]" />
             Área da Jane
           </button>
-
-          <button
-            type="button"
-            onClick={() => setShowApiConfig((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium text-[#8C6E63] hover:text-[#4A2518] hover:bg-[#FDF4F3] transition"
-          >
-            <Settings2 className="w-3.5 h-3.5" />
-            Conexão API
-          </button>
         </div>
-
-        {showApiConfig && (
-          <div className="border-t border-[#F3DFDD] pt-3 space-y-2.5 animate-fade-in">
-            <label className="block text-xs font-bold text-[#4A2518]">
-              URL do Google Apps Script (API_URL)
-            </label>
-            <input
-              type="url"
-              value={apiUrlInput}
-              onChange={(e) => setApiUrlInput(e.target.value)}
-              placeholder="https://script.google.com/macros/s/.../exec"
-              className="w-full rounded-xl bg-white border border-[#F3DFDD] px-3 py-2 text-xs text-[#4A2518] focus:outline-none focus:border-[#E08A87]"
-            />
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                disabled={testingApi}
-                onClick={handleTestAndSaveApi}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#4A2518] text-white text-xs font-bold px-3.5 py-2 hover:bg-[#3b1c12] disabled:opacity-50 transition"
-              >
-                {testingApi ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                )}
-                Testar e Salvar
-              </button>
-              <button
-                type="button"
-                onClick={handleResetApi}
-                className="rounded-xl bg-[#FAF7F5] border border-[#F3DFDD] text-[#4A2518] text-xs font-semibold px-3.5 py-2 hover:bg-[#FDF4F3] transition"
-              >
-                Restaurar Padrão
-              </button>
-            </div>
-          </div>
-        )}
       </section>
     </div>
   );

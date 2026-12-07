@@ -488,8 +488,6 @@ export default function App() {
                   onOpenAdmin={() => setShowAdmin(true)}
                   canInstallPwa={Boolean(deferredPrompt)}
                   onInstallPwa={handleInstallPwa}
-                  onReloadCatalog={() => fetchCatalog(false)}
-                  onShowToast={showToast}
                 />
               ) : (
                 <StorefrontView

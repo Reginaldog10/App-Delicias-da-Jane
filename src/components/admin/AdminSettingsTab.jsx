@@ -1,8 +1,28 @@
 import React, { useEffect, useState } from 'react';
-import { Power, Save, Loader2, Sparkles, Shield } from 'lucide-react';
+import {
+  Power,
+  Save,
+  Loader2,
+  Sparkles,
+  Shield,
+  Database,
+  CheckCircle2,
+  RotateCcw,
+} from 'lucide-react';
 import { isSim, parseNumber } from '../../utils/format';
+import {
+  API_URL,
+  getActiveApiUrl,
+  setCustomApiUrl,
+  testApiConnection,
+} from '../../services/api';
 
-export default function AdminSettingsTab({ config = {}, onSaveSettings }) {
+export default function AdminSettingsTab({
+  config = {},
+  onSaveSettings,
+  onReloadCatalog,
+  onShowToast,
+}) {
   const [form, setForm] = useState({
     Nome_Loja: '',
     WhatsApp_Loja: '',
@@ -20,6 +40,8 @@ export default function AdminSettingsTab({ config = {}, onSaveSettings }) {
   });
   const [saving, setSaving] = useState(false);
   const [togglingStore, setTogglingStore] = useState(false);
+  const [apiUrlInput, setApiUrlInput] = useState(() => getActiveApiUrl());
+  const [testingApi, setTestingApi] = useState(false);
 
   useEffect(() => {
     setForm({
@@ -73,8 +95,30 @@ export default function AdminSettingsTab({ config = {}, onSaveSettings }) {
     }
   };
 
+  const handleTestAndSaveApi = async () => {
+    setTestingApi(true);
+    try {
+      await testApiConnection(apiUrlInput);
+      setCustomApiUrl(apiUrlInput);
+      onShowToast?.('Conexão com a planilha validada e salva!', 'success');
+      onReloadCatalog?.();
+    } catch (err) {
+      onShowToast?.(err.message || 'Falha ao conectar na URL informada.', 'error');
+    } finally {
+      setTestingApi(false);
+    }
+  };
+
+  const handleResetApi = () => {
+    setApiUrlInput(API_URL);
+    setCustomApiUrl(API_URL);
+    onShowToast?.('URL padrão da loja restaurada.', 'info');
+    onReloadCatalog?.();
+  };
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-6 max-w-3xl">
+    <div className="space-y-6 max-w-3xl">
+      <form onSubmit={handleSubmit} className="space-y-6">
       {/* Interruptor Gigante Loja Aberta / Fechada */}
       <div
         className={`rounded-3xl border-2 p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition ${
@@ -329,6 +373,60 @@ export default function AdminSettingsTab({ config = {}, onSaveSettings }) {
         )}
         Salvar Configurações
       </button>
-    </form>
+      </form>
+
+      {/* Conexão com Planilha (Exclusivo Painel Admin) */}
+      <section className="rounded-3xl bg-white border border-[#F3DFDD] p-5 sm:p-6 shadow-soft space-y-3.5">
+        <div className="flex items-center gap-2">
+          <Database className="w-5 h-5 text-[#E08A87]" />
+          <div>
+            <h4 className="text-base font-extrabold text-[#4A2518]">
+              Conexão com Planilha (Google Apps Script API)
+            </h4>
+            <p className="text-xs text-[#8C6E63]">
+              Área restrita para testar ou atualizar a URL da API do cardápio e pedidos.
+            </p>
+          </div>
+        </div>
+
+        <div>
+          <label className="block text-xs font-bold text-[#4A2518] mb-1.5">
+            URL da API (API_URL)
+          </label>
+          <input
+            type="url"
+            value={apiUrlInput}
+            onChange={(e) => setApiUrlInput(e.target.value)}
+            placeholder="https://script.google.com/macros/s/.../exec"
+            className="w-full rounded-xl bg-[#FAF7F5] border border-[#F3DFDD] px-3.5 py-2.5 text-xs sm:text-sm text-[#4A2518] focus:bg-white focus:outline-none focus:border-[#E08A87]"
+          />
+        </div>
+
+        <div className="flex flex-wrap gap-2.5">
+          <button
+            type="button"
+            disabled={testingApi || !apiUrlInput.trim()}
+            onClick={handleTestAndSaveApi}
+            className="inline-flex items-center gap-2 rounded-2xl bg-[#4A2518] hover:bg-[#3b1c12] disabled:opacity-50 text-white text-xs font-bold px-4 py-2.5 transition"
+          >
+            {testingApi ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <CheckCircle2 className="w-4 h-4" />
+            )}
+            Testar e Salvar Conexão
+          </button>
+
+          <button
+            type="button"
+            onClick={handleResetApi}
+            className="inline-flex items-center gap-1.5 rounded-2xl bg-[#FAF7F5] hover:bg-[#FDF4F3] border border-[#F3DFDD] text-[#4A2518] text-xs font-semibold px-4 py-2.5 transition"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+            Restaurar URL Padrão
+          </button>
+        </div>
+      </section>
+    </div>
   );
 }

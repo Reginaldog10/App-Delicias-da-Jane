@@ -331,6 +331,8 @@ export default function AdminPanel({
                   dados.PIN_Admin || null
                 )
               }
+              onReloadCatalog={onCatalogChanged}
+              onShowToast={onShowToast}
             />
           )}
         </div>
