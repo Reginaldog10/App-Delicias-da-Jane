@@ -16,6 +16,7 @@ import ProductModal from './components/ProductModal';
 import CartCheckoutPanel from './components/CartCheckoutPanel';
 import OrdersInfoView from './components/OrdersInfoView';
 import AdminPanel from './components/admin/AdminPanel';
+import PwaInstallBanner from './components/PwaInstallBanner';
 import { getCatalogo } from './services/api';
 import {
   getEffectivePrice,
@@ -94,24 +95,33 @@ export default function App() {
     }
   }, [orderHistory]);
 
-  // Captura evento de instalação PWA
+  // Captura evento de instalação PWA e limpa ao instalar
   useEffect(() => {
-    const handler = (e) => {
+    const handleBeforeInstall = (e) => {
       e.preventDefault();
       setDeferredPrompt(e);
     };
-    window.addEventListener('beforeinstallprompt', handler);
-    return () => window.removeEventListener('beforeinstallprompt', handler);
+    const handleInstalled = () => {
+      setDeferredPrompt(null);
+    };
+    window.addEventListener('beforeinstallprompt', handleBeforeInstall);
+    window.addEventListener('appinstalled', handleInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
+      window.removeEventListener('appinstalled', handleInstalled);
+    };
   }, []);
 
   const handleInstallPwa = async () => {
-    if (!deferredPrompt) return;
+    if (!deferredPrompt) return false;
     deferredPrompt.prompt();
     const { outcome } = await deferredPrompt.userChoice;
     if (outcome === 'accepted') {
       showToast('Aplicativo Delícias da Jane instalado!', 'success');
+      setDeferredPrompt(null);
+      return true;
     }
-    setDeferredPrompt(null);
+    return false;
   };
 
   // Carrega catálogo da API do Google Apps Script
@@ -611,6 +621,13 @@ export default function App() {
         cartQty={selectedProduct ? cartQtyMap[selectedProduct.ID_Produto] || 0 : 0}
         onClose={() => setSelectedProduct(null)}
         onAddToCart={handleAddToCart}
+      />
+
+      {/* Banner Pop-up Inteligente de Instalação PWA */}
+      <PwaInstallBanner
+        deferredPrompt={deferredPrompt}
+        onInstall={handleInstallPwa}
+        ready={!loading && !showSplash && !showAdmin}
       />
 
       {/* Painel Administrativo Completo da Jane */}
