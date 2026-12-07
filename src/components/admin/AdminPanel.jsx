@@ -10,9 +10,11 @@ import {
   MapPin,
   Settings,
   Loader2,
+  Calculator,
 } from 'lucide-react';
 import { adminAction, getAdminData } from '../../services/api';
 import AdminOrdersTab from './AdminOrdersTab';
+import AdminPdvTab from './AdminPdvTab';
 import AdminProductsTab from './AdminProductsTab';
 import AdminCategoriesTab from './AdminCategoriesTab';
 import AdminDeliveryCouponsTab from './AdminDeliveryCouponsTab';
@@ -20,6 +22,7 @@ import AdminSettingsTab from './AdminSettingsTab';
 
 const TABS = [
   { id: 'orders', label: 'Pedidos & Cozinha', icon: ClipboardList },
+  { id: 'pdv', label: 'PDV / Novo Pedido', icon: Calculator },
   { id: 'products', label: 'Produtos & Estoque', icon: CakeSlice },
   { id: 'categories', label: 'Categorias', icon: FolderKanban },
   { id: 'delivery', label: 'Bairros & Cupons', icon: MapPin },
@@ -240,6 +243,20 @@ export default function AdminPanel({
                   `Pedido #${idPedido} atualizado para ${status}.`
                 )
               }
+            />
+          )}
+
+          {activeTab === 'pdv' && (
+            <AdminPdvTab
+              produtos={adminData.produtos}
+              categorias={adminData.categorias}
+              bairros={adminData.bairros}
+              config={adminData.config}
+              onShowToast={onShowToast}
+              onOrderSaved={async () => {
+                await loadAdminData(activePin);
+                onCatalogChanged();
+              }}
             />
           )}
 
