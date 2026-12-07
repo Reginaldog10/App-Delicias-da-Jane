@@ -108,7 +108,7 @@ export default function AdminCategoriesTab({
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#FDF4F3] text-[#4A2518] shrink-0">
-                  <CategoryIcon icon={cat.Icone} className="w-6 h-6 text-[#4A2518]" />
+                  <CategoryIcon icon={cat.Icone} className="w-8 h-8" />
                 </div>
                 <div className="min-w-0">
                   <h4 className="text-sm font-bold text-[#4A2518] truncate">
@@ -233,8 +233,8 @@ export default function AdminCategoriesTab({
                   }`}
                 >
                   <span className="inline-flex items-center gap-2.5">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white border border-[#F3DFDD] text-[#4A2518]">
-                      <ChupChupIcon className="w-5 h-5" />
+                    <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white border border-[#F3DFDD]">
+                      <ChupChupIcon className="w-7 h-7" />
                     </span>
                     Chup-Chup Gourmet (Ícone Artesanal)
                   </span>

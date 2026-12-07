@@ -157,7 +157,7 @@ export default function StorefrontView({
                   >
                     <CategoryIcon
                       icon={cat.Icone}
-                      className={`w-7 h-7 ${active ? 'text-white' : 'text-[#4A2518]'}`}
+                      className="w-10 h-10"
                     />
                   </div>
                   <span
