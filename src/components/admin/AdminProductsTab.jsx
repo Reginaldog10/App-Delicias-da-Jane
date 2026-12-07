@@ -140,7 +140,7 @@ export default function AdminProductsTab({
           <option value="">Todas categorias</option>
           {categorias.map((c) => (
             <option key={c.ID_Categoria} value={c.ID_Categoria}>
-              {c.Icone} {c.Nome}
+              {c.Icone === 'chup-chup' ? '🍧' : c.Icone} {c.Nome}
             </option>
           ))}
         </select>
@@ -335,7 +335,7 @@ export default function AdminProductsTab({
                     <option value="">Selecione...</option>
                     {categorias.map((c) => (
                       <option key={c.ID_Categoria} value={c.ID_Categoria}>
-                        {c.Icone} {c.Nome}
+                        {c.Icone === 'chup-chup' ? '🍧' : c.Icone} {c.Nome}
                       </option>
                     ))}
                   </select>

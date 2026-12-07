@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Plus, Edit3, Trash2, ArrowUp, ArrowDown, X, Loader2 } from 'lucide-react';
 import { isSim, parseNumber } from '../../utils/format';
+import CategoryIcon, { ChupChupIcon } from '../CategoryIcon';
 
 const SWEET_EMOJIS = [
   '🍰', '🧁', '🍫', '🥧', '🍨', '🍪', '🍩', '🍓', '🍮', '🎂', '🍬', '🍯', '🥐', '🧇', '🍧', '🎁',
@@ -106,8 +107,8 @@ export default function AdminCategoriesTab({
               }`}
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#FDF4F3] text-2xl shrink-0">
-                  {cat.Icone || '🧁'}
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#FDF4F3] text-[#4A2518] shrink-0">
+                  <CategoryIcon icon={cat.Icone} className="w-6 h-6 text-[#4A2518]" />
                 </div>
                 <div className="min-w-0">
                   <h4 className="text-sm font-bold text-[#4A2518] truncate">
@@ -220,6 +221,30 @@ export default function AdminCategoriesTab({
                 <label className="block text-xs font-bold text-[#4A2518] mb-1.5">
                   Ícone / Emoji
                 </label>
+
+                {/* Ícone Personalizado Chup-Chup Gourmet */}
+                <button
+                  type="button"
+                  onClick={() => setEditing({ ...editing, Icone: 'chup-chup' })}
+                  className={`mb-2 w-full flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs font-bold transition ${
+                    editing.Icone === 'chup-chup'
+                      ? 'bg-[#FDF4F3] border-[#E08A87] text-[#4A2518] ring-2 ring-[#E08A87]/25'
+                      : 'bg-[#FAF7F5] border-[#F3DFDD] text-[#4A2518] hover:border-[#E08A87]'
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-2.5">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white border border-[#F3DFDD] text-[#4A2518]">
+                      <ChupChupIcon className="w-5 h-5" />
+                    </span>
+                    Chup-Chup Gourmet (Ícone Artesanal)
+                  </span>
+                  {editing.Icone === 'chup-chup' && (
+                    <span className="rounded-full bg-[#E08A87] px-2 py-0.5 text-[10px] font-extrabold text-white">
+                      Selecionado
+                    </span>
+                  )}
+                </button>
+
                 <div className="grid grid-cols-8 gap-1.5">
                   {SWEET_EMOJIS.map((em) => (
                     <button

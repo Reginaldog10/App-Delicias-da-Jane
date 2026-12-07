@@ -3,6 +3,7 @@ import { Search, X, Flame, Sparkles, SlidersHorizontal } from 'lucide-react';
 import ProductCard from './ProductCard';
 import PromoBanner from './PromoBanner';
 import CatalogSkeleton from './CatalogSkeleton';
+import CategoryIcon from './CategoryIcon';
 import { isProdutoEsgotado, isProdutoInativo, isSim, parseNumber } from '../utils/format';
 
 export default function StorefrontView({
@@ -154,7 +155,10 @@ export default function StorefrontView({
                         : 'bg-white text-[#4A2518] border border-[#F3DFDD] shadow-soft group-hover:border-[#E08A87]'
                     }`}
                   >
-                    <span>{cat.Icone || '🧁'}</span>
+                    <CategoryIcon
+                      icon={cat.Icone}
+                      className={`w-7 h-7 ${active ? 'text-white' : 'text-[#4A2518]'}`}
+                    />
                   </div>
                   <span
                     className={`text-xs font-semibold max-w-[82px] text-center leading-tight line-clamp-2 ${
@@ -209,12 +213,21 @@ export default function StorefrontView({
       <section>
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h2 className="text-base sm:text-lg font-extrabold text-[#4A2518]">
-              {query
-                ? `Resultados para "${searchQuery}"`
-                : selectedCategoryObj
-                ? `${selectedCategoryObj.Icone || ''} ${selectedCategoryObj.Nome}`
-                : 'Nosso Cardápio'}
+            <h2 className="text-base sm:text-lg font-extrabold text-[#4A2518] flex items-center gap-2">
+              {query ? (
+                `Resultados para "${searchQuery}"`
+              ) : selectedCategoryObj ? (
+                <>
+                  <CategoryIcon
+                    icon={selectedCategoryObj.Icone}
+                    className="w-5 h-5 text-[#D66D69] shrink-0"
+                    emojiClassName="text-lg leading-none"
+                  />
+                  <span>{selectedCategoryObj.Nome}</span>
+                </>
+              ) : (
+                'Nosso Cardápio'
+              )}
             </h2>
             <p className="text-xs text-[#8C6E63]">
               {filteredProducts.length}{' '}
