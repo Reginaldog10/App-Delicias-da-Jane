@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Plus,
   Search,
@@ -32,12 +32,25 @@ export default function AdminProductsTab({
   onToggleStatus,
   onSaveProduct,
   onDeleteProduct,
+  productToEditId = null,
+  onClearEditRequest,
 }) {
   const [search, setSearch] = useState('');
   const [catFilter, setCatFilter] = useState('');
   const [editing, setEditing] = useState(null); // null ou objeto do form
   const [saving, setSaving] = useState(false);
   const [togglingId, setTogglingId] = useState(null);
+
+  useEffect(() => {
+    if (!productToEditId) return;
+    const found = produtos.find(
+      (p) => String(p.ID_Produto) === String(productToEditId)
+    );
+    if (found) {
+      openEdit(found);
+    }
+    onClearEditRequest?.();
+  }, [productToEditId, produtos, onClearEditRequest]);
 
   const filtered = produtos.filter((p) => {
     const matchCat = !catFilter || String(p.ID_Categoria) === String(catFilter);

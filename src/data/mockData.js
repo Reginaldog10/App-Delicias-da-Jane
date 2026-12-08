@@ -164,4 +164,14 @@ export const MOCK_ADMIN_DATA = {
       Status: 'NOVO',
     },
   ],
+  clientes: [
+    {
+      ID_Cliente: 'CLI01',
+      Nome: 'Mariana Costa',
+      WhatsApp: '11988887777',
+      Bairro: 'Centro',
+      Total_Pedidos: 4,
+      Valor_Total_Gasto: 142.5,
+    },
+  ],
 };

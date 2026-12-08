@@ -11,8 +11,10 @@ import {
   Settings,
   Loader2,
   Calculator,
+  BarChart3,
 } from 'lucide-react';
 import { adminAction, getAdminData } from '../../services/api';
+import AdminDashboardTab from './AdminDashboardTab';
 import AdminOrdersTab from './AdminOrdersTab';
 import AdminPdvTab from './AdminPdvTab';
 import AdminProductsTab from './AdminProductsTab';
@@ -21,6 +23,7 @@ import AdminDeliveryCouponsTab from './AdminDeliveryCouponsTab';
 import AdminSettingsTab from './AdminSettingsTab';
 
 const TABS = [
+  { id: 'dashboard', label: 'Dashboard', icon: BarChart3 },
   { id: 'orders', label: 'Pedidos & Cozinha', icon: ClipboardList },
   { id: 'pdv', label: 'PDV / Novo Pedido', icon: Calculator },
   { id: 'products', label: 'Produtos & Estoque', icon: CakeSlice },
@@ -39,7 +42,8 @@ export default function AdminPanel({
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState('');
   const [adminData, setAdminData] = useState(null);
-  const [activeTab, setActiveTab] = useState('orders');
+  const [activeTab, setActiveTab] = useState('dashboard');
+  const [restockProductId, setRestockProductId] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const loadAdminData = async (pinToUse, silent = false) => {
@@ -54,6 +58,7 @@ export default function AdminPanel({
           categorias: res.categorias || [],
           bairros: res.bairros || [],
           cupons: res.cupons || [],
+          clientes: res.clientes || [],
         });
         return true;
       }
@@ -240,6 +245,19 @@ export default function AdminPanel({
       {/* Conteúdo da Aba */}
       <main className="flex-1 overflow-y-auto p-4 sm:p-6">
         <div className="max-w-7xl mx-auto pb-8">
+          {activeTab === 'dashboard' && (
+            <AdminDashboardTab
+              pedidos={adminData.pedidos}
+              produtos={adminData.produtos}
+              clientes={adminData.clientes}
+              onShowToast={onShowToast}
+              onGoToRestock={(idProduto) => {
+                setRestockProductId(idProduto);
+                setActiveTab('products');
+              }}
+            />
+          )}
+
           {activeTab === 'orders' && (
             <AdminOrdersTab
               pedidos={adminData.pedidos}
@@ -322,6 +340,8 @@ export default function AdminPanel({
             <AdminProductsTab
               produtos={adminData.produtos}
               categorias={adminData.categorias}
+              productToEditId={restockProductId}
+              onClearEditRequest={() => setRestockProductId(null)}
               onToggleStatus={(idProduto, ativo) =>
                 runAdminMutation(
                   'alternarStatusProduto',
