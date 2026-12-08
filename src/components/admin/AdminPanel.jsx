@@ -93,6 +93,7 @@ export default function AdminPanel({
     try {
       const res = await adminAction(action, activePin, dados, extraRootFields);
       if (res && res.status === 'erro') {
+        console.error('[AdminPanel] Erro na ação:', action, res);
         onShowToast(res.mensagem || 'Erro ao salvar alteração.', 'error');
         return false;
       }
@@ -242,13 +243,48 @@ export default function AdminPanel({
           {activeTab === 'orders' && (
             <AdminOrdersTab
               pedidos={adminData.pedidos}
-              onUpdateStatus={(idPedido, status) =>
-                runAdminMutation(
+              onUpdateStatus={async (idPedido, novoStatus) => {
+                const cleanId = String(idPedido || '').trim();
+                const cleanStatus = String(novoStatus || '').trim();
+                if (!cleanId) {
+                  onShowToast('ID do pedido não encontrado.', 'error');
+                  return false;
+                }
+                const ok = await runAdminMutation(
                   'atualizarStatusPedido',
-                  { idPedido, ID_Pedido: idPedido, status, Status: status },
-                  `Pedido #${idPedido} atualizado para ${status}.`
-                )
-              }
+                  {
+                    idPedido: cleanId,
+                    ID_Pedido: cleanId,
+                    novoStatus: cleanStatus,
+                    status: cleanStatus,
+                    Status: cleanStatus,
+                  },
+                  `Pedido #${cleanId} atualizado para ${cleanStatus}.`,
+                  null,
+                  { idPedido: cleanId, novoStatus: cleanStatus }
+                );
+                if (ok) {
+                  const targetNorm = cleanId.toLowerCase();
+                  setAdminData((prev) =>
+                    prev
+                      ? {
+                          ...prev,
+                          pedidos: (prev.pedidos || []).map((p) => {
+                            const pId = String(
+                              p.ID_Pedido || p.idPedido || p.id || p.codigo || ''
+                            )
+                              .trim()
+                              .toLowerCase();
+                            return pId === targetNorm
+                              ? { ...p, Status: cleanStatus, status: cleanStatus }
+                              : p;
+                          }),
+                        }
+                      : prev
+                  );
+                }
+                return ok;
+              }}
             />
           )}
 

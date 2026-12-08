@@ -19,6 +19,27 @@ function doPost(e) {
     }
 
     switch (action) {
+      case 'atualizarStatusPedido': {
+        var idPedido = String(
+          payload.idPedido ||
+            payload.id ||
+            payload.ID_Pedido ||
+            dados.idPedido ||
+            dados.ID_Pedido ||
+            dados.id ||
+            ''
+        ).trim();
+        var novoStatus = String(
+          payload.novoStatus ||
+            payload.status ||
+            dados.novoStatus ||
+            dados.status ||
+            dados.Status ||
+            ''
+        ).trim();
+        return jsonResponse(atualizarStatusPedido(idPedido, novoStatus));
+      }
+
       case 'salvarCupom':
         return jsonResponse(salvarCupom(dados));
 
@@ -220,4 +241,56 @@ function excluirLinhaPorId(nomeAba, nomeColunaId, valorId) {
     mensagem:
       'Registro não encontrado em ' + nomeAba + ' (' + nomeColunaId + ' = "' + valorId + '").',
   };
+}
+
+/**
+ * Atualiza o status de um pedido na aba "Pedidos",
+ * comparando ID_Pedido de forma normalizada (trim + lowercase).
+ */
+function atualizarStatusPedido(idPedido, novoStatus) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = ss.getSheetByName('Pedidos');
+  if (!sheet) {
+    return { status: 'erro', mensagem: 'Aba "Pedidos" não encontrada na planilha.' };
+  }
+
+  var id = String(idPedido || '').trim();
+  var statusClean = String(novoStatus || '').trim();
+  if (!id) {
+    return { status: 'erro', mensagem: 'Pedido não encontrado para o ID: "" (ID vazio).' };
+  }
+
+  var values = sheet.getDataRange().getValues();
+  if (values.length <= 1) {
+    return { status: 'erro', mensagem: 'Pedido não encontrado para o ID: "' + id + '".' };
+  }
+
+  var headers = values[0].map(function (h) {
+    return String(h || '').trim();
+  });
+  var colIdIdx = headers.indexOf('ID_Pedido');
+  var colStatusIdx = headers.indexOf('Status');
+
+  if (colIdIdx === -1 || colStatusIdx === -1) {
+    return {
+      status: 'erro',
+      mensagem: 'Colunas ID_Pedido ou Status não encontradas na aba "Pedidos".',
+    };
+  }
+
+  var targetNorm = id.toLowerCase();
+  for (var i = 1; i < values.length; i++) {
+    var cellNorm = String(values[i][colIdIdx] || '').trim().toLowerCase();
+    if (cellNorm === targetNorm) {
+      sheet.getRange(i + 1, colStatusIdx + 1).setValue(statusClean);
+      return {
+        status: 'sucesso',
+        mensagem: 'Status do pedido #' + id + ' atualizado para ' + statusClean + '.',
+        idPedido: id,
+        novoStatus: statusClean,
+      };
+    }
+  }
+
+  return { status: 'erro', mensagem: 'Pedido não encontrado para o ID: "' + id + '".' };
 }

@@ -104,9 +104,12 @@ export default function AdminOrdersTab({ pedidos = [], onUpdateStatus }) {
   }, [pedidos]);
 
   const handleStatusChange = async (idPedido, novoStatus) => {
-    setUpdatingId(idPedido);
+    const cleanId = String(idPedido || '').trim();
+    const cleanStatus = String(novoStatus || '').trim();
+    if (!cleanId) return;
+    setUpdatingId(cleanId);
     try {
-      await onUpdateStatus(idPedido, novoStatus);
+      await onUpdateStatus(cleanId, cleanStatus);
     } finally {
       setUpdatingId(null);
     }
@@ -149,7 +152,9 @@ export default function AdminOrdersTab({ pedidos = [], onUpdateStatus }) {
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {sortedOrders.map((pedido) => {
-            const id = pedido.ID_Pedido || pedido.idPedido;
+            const id = String(
+              pedido.ID_Pedido || pedido.idPedido || pedido.id || pedido.codigo || ''
+            ).trim();
             const status = String(pedido.Status || 'NOVO').toUpperCase();
             const meta = STATUS_META[status] || STATUS_META.NOVO;
             const items = parseOrderItems(pedido);
