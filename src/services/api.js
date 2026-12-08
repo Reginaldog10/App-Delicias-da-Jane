@@ -35,10 +35,14 @@ export function isMockMode() {
 
 async function apiGet(params) {
   const baseUrl = getActiveApiUrl();
-  const query = new URLSearchParams(params).toString();
+  const query = new URLSearchParams({
+    ...params,
+    _t: String(Date.now()),
+  }).toString();
   const separator = baseUrl.includes('?') ? '&' : '?';
   const res = await fetch(`${baseUrl}${separator}${query}`, {
     method: 'GET',
+    cache: 'no-store',
     redirect: 'follow',
   });
   if (!res.ok) {
@@ -165,8 +169,9 @@ export async function testApiConnection(url) {
   const target = String(url || '').trim();
   if (!target) throw new Error('Informe uma URL válida.');
   const separator = target.includes('?') ? '&' : '?';
-  const res = await fetch(`${target}${separator}action=getCatalogo`, {
+  const res = await fetch(`${target}${separator}action=getCatalogo&_t=${Date.now()}`, {
     method: 'GET',
+    cache: 'no-store',
     redirect: 'follow',
   });
   if (!res.ok) throw new Error(`Falha HTTP ${res.status}`);

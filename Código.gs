@@ -269,12 +269,13 @@ function atualizarStatusPedido(idPedido, novoStatus) {
     return String(h || '').trim();
   });
   var colIdIdx = headers.indexOf('ID_Pedido');
-  var colStatusIdx = headers.indexOf('Status');
+  var colStatusIdx = headers.indexOf('Status_Pedido');
+  if (colStatusIdx === -1) colStatusIdx = headers.indexOf('Status');
 
   if (colIdIdx === -1 || colStatusIdx === -1) {
     return {
       status: 'erro',
-      mensagem: 'Colunas ID_Pedido ou Status não encontradas na aba "Pedidos".',
+      mensagem: 'Colunas ID_Pedido ou Status_Pedido/Status não encontradas na aba "Pedidos".',
     };
   }
 
@@ -283,6 +284,7 @@ function atualizarStatusPedido(idPedido, novoStatus) {
     var cellNorm = String(values[i][colIdIdx] || '').trim().toLowerCase();
     if (cellNorm === targetNorm) {
       sheet.getRange(i + 1, colStatusIdx + 1).setValue(statusClean);
+      SpreadsheetApp.flush();
       return {
         status: 'sucesso',
         mensagem: 'Status do pedido #' + id + ' atualizado para ' + statusClean + '.',

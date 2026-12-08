@@ -250,12 +250,41 @@ export default function AdminPanel({
                   onShowToast('ID do pedido não encontrado.', 'error');
                   return false;
                 }
+
+                // Atualização otimista funcional preservando demais pedidos já alterados
+                const targetNorm = cleanId.toLowerCase();
+                const previousPedidos = adminData.pedidos || [];
+                setAdminData((prev) =>
+                  prev
+                    ? {
+                        ...prev,
+                        pedidos: (prev.pedidos || []).map((p) => {
+                          const pId = String(
+                            p.ID_Pedido || p.idPedido || p.id || p.codigo || ''
+                          )
+                            .trim()
+                            .toLowerCase();
+                          return pId === targetNorm
+                            ? {
+                                ...p,
+                                Status_Pedido: cleanStatus,
+                                Status: cleanStatus,
+                                status: cleanStatus,
+                              }
+                            : p;
+                        }),
+                      }
+                    : prev
+                );
+
+                // Aguarda a confirmação do POST antes de disparar o GET de recarregamento
                 const ok = await runAdminMutation(
                   'atualizarStatusPedido',
                   {
                     idPedido: cleanId,
                     ID_Pedido: cleanId,
                     novoStatus: cleanStatus,
+                    Status_Pedido: cleanStatus,
                     status: cleanStatus,
                     Status: cleanStatus,
                   },
@@ -263,24 +292,11 @@ export default function AdminPanel({
                   null,
                   { idPedido: cleanId, novoStatus: cleanStatus }
                 );
-                if (ok) {
-                  const targetNorm = cleanId.toLowerCase();
+
+                if (!ok) {
+                  // Reverte se a API retornou erro
                   setAdminData((prev) =>
-                    prev
-                      ? {
-                          ...prev,
-                          pedidos: (prev.pedidos || []).map((p) => {
-                            const pId = String(
-                              p.ID_Pedido || p.idPedido || p.id || p.codigo || ''
-                            )
-                              .trim()
-                              .toLowerCase();
-                            return pId === targetNorm
-                              ? { ...p, Status: cleanStatus, status: cleanStatus }
-                              : p;
-                          }),
-                        }
-                      : prev
+                    prev ? { ...prev, pedidos: previousPedidos } : prev
                   );
                 }
                 return ok;

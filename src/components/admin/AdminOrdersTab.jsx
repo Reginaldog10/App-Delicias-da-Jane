@@ -59,6 +59,17 @@ const STATUS_META = {
   },
 };
 
+function getOrderStatus(pedido) {
+  const raw =
+    pedido?.Status_Pedido ??
+    pedido?.Status ??
+    pedido?.status_pedido ??
+    pedido?.status ??
+    '';
+  const normalized = String(raw).trim().toUpperCase();
+  return normalized || 'NOVO';
+}
+
 function parseOrderItems(pedido) {
   if (Array.isArray(pedido.Itens)) return pedido.Itens;
   if (Array.isArray(pedido.itens)) return pedido.itens;
@@ -88,17 +99,13 @@ export default function AdminOrdersTab({ pedidos = [], onUpdateStatus }) {
     });
 
     if (filterStatus === 'TODOS') return list;
-    return list.filter(
-      (p) => String(p.Status || 'NOVO').toUpperCase() === filterStatus
-    );
+    return list.filter((p) => getOrderStatus(p) === filterStatus);
   }, [pedidos, filterStatus]);
 
   const counts = useMemo(() => {
     const map = { TODOS: pedidos.length };
     STATUS_LIST.forEach((st) => {
-      map[st] = pedidos.filter(
-        (p) => String(p.Status || 'NOVO').toUpperCase() === st
-      ).length;
+      map[st] = pedidos.filter((p) => getOrderStatus(p) === st).length;
     });
     return map;
   }, [pedidos]);
@@ -155,8 +162,10 @@ export default function AdminOrdersTab({ pedidos = [], onUpdateStatus }) {
             const id = String(
               pedido.ID_Pedido || pedido.idPedido || pedido.id || pedido.codigo || ''
             ).trim();
-            const status = String(pedido.Status || 'NOVO').toUpperCase();
-            const meta = STATUS_META[status] || STATUS_META.NOVO;
+            const status = getOrderStatus(pedido);
+            const meta =
+              STATUS_META[status] ||
+              (status === 'PREPARANDO' ? STATUS_META['EM PREPARO'] : STATUS_META.NOVO);
             const items = parseOrderItems(pedido);
             const whatsappCli = pedido.WhatsApp || pedido.Whatsapp || pedido.whatsapp || '';
             const nomeCli = pedido.Nome_Cliente || pedido.nomeCliente || 'Cliente';
@@ -284,6 +293,9 @@ export default function AdminOrdersTab({ pedidos = [], onUpdateStatus }) {
                     aria-label="Alterar status do pedido"
                     className="rounded-xl bg-[#FAF7F5] border border-[#F3DFDD] px-2.5 py-2 text-xs font-bold text-[#4A2518] focus:outline-none focus:border-[#E08A87]"
                   >
+                    {!STATUS_LIST.includes(status) && (
+                      <option value={status}>{status}</option>
+                    )}
                     {STATUS_LIST.map((st) => (
                       <option key={st} value={st}>
                         {st}
