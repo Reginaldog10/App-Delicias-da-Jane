@@ -1,6 +1,54 @@
 import React, { useState } from 'react';
-import { Plus, Edit3, Trash2, MapPin, Tag, X, Loader2 } from 'lucide-react';
+import {
+  Plus,
+  Edit3,
+  Trash2,
+  MapPin,
+  Tag,
+  X,
+  Loader2,
+  Calendar,
+  Hash,
+} from 'lucide-react';
 import { formatCurrency, isSim, parseNumber } from '../../utils/format';
+
+/**
+ * Converte data vinda do Google Sheets (YYYY-MM-DD, ISO, DD/MM/YYYY ou Date)
+ * para "YYYY-MM-DD" sem deslocamento de fuso horário.
+ */
+function toDateInputValue(val) {
+  if (!val) return '';
+  if (val instanceof Date && !Number.isNaN(val.getTime())) {
+    const y = val.getFullYear();
+    const m = String(val.getMonth() + 1).padStart(2, '0');
+    const d = String(val.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+  const str = String(val).trim();
+  if (!str) return '';
+  const isoMatch = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
+  const brMatch = str.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (brMatch) return `${brMatch[3]}-${brMatch[2]}-${brMatch[1]}`;
+  return '';
+}
+
+function formatDateBR(val) {
+  const ymd = toDateInputValue(val);
+  if (!ymd) return '';
+  const [y, m, d] = ymd.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+function isCouponExpired(val) {
+  const ymd = toDateInputValue(val);
+  if (!ymd) return false;
+  const now = new Date();
+  const todayYmd = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+    now.getDate()
+  ).padStart(2, '0')}`;
+  return ymd < todayYmd;
+}
 
 export default function AdminDeliveryCouponsTab({
   bairros = [],
@@ -31,19 +79,19 @@ export default function AdminDeliveryCouponsTab({
 
   const handleSubmitCupom = async (e) => {
     e.preventDefault();
-    const codigoClean = String(editingCupom.Codigo || '').trim().toUpperCase();
+    const codigoClean = String(editingCupom.Codigo || '')
+      .replace(/\s+/g, '')
+      .toUpperCase()
+      .trim();
     if (!codigoClean) return;
     setSaving(true);
     try {
       const tipoDesconto = editingCupom.Tipo || 'PERCENTUAL';
       const valorDesconto = parseNumber(editingCupom.Valor, 0);
       const pedidoMinimo = parseNumber(editingCupom.Valor_Minimo, 0);
-      const usosMaximos =
-        editingCupom.Usos_Maximos !== '' && editingCupom.Usos_Maximos !== undefined
-          ? parseNumber(editingCupom.Usos_Maximos, 0)
-          : '';
-      const usosAtuais = parseNumber(editingCupom.Usos_Atuais, 0);
-      const validade = String(editingCupom.Validade || '').trim();
+      const usosMaximos = Math.max(0, Math.trunc(parseNumber(editingCupom.Usos_Maximos, 0)));
+      const usosAtuais = Math.max(0, Math.trunc(parseNumber(editingCupom.Usos_Atuais, 0)));
+      const validade = toDateInputValue(editingCupom.Validade);
 
       const payload = {
         ID_Cupom: editingCupom.ID_Cupom || '',
@@ -181,7 +229,7 @@ export default function AdminDeliveryCouponsTab({
                 Tipo: 'PERCENTUAL',
                 Valor: '',
                 Valor_Minimo: 0,
-                Usos_Maximos: '',
+                Usos_Maximos: 0,
                 Usos_Atuais: 0,
                 Validade: '',
                 Ativo: 'SIM',
@@ -208,6 +256,11 @@ export default function AdminDeliveryCouponsTab({
               const tipoCupom = c.Tipo_Desconto || c.Tipo || 'PERCENTUAL';
               const valorCupom = c.Valor_Desconto ?? c.Valor ?? 0;
               const minCupom = c.Pedido_Minimo ?? c.Valor_Minimo ?? 0;
+              const usosMax = Math.max(0, Math.trunc(parseNumber(c.Usos_Maximos, 0)));
+              const usosAtuais = Math.max(0, Math.trunc(parseNumber(c.Usos_Atuais, 0)));
+              const validadeInput = toDateInputValue(c.Validade);
+              const validadeBr = formatDateBR(validadeInput);
+              const vencido = isCouponExpired(validadeInput);
               const isPct = String(tipoCupom).toUpperCase().includes('PERC');
               return (
                 <div
@@ -216,22 +269,45 @@ export default function AdminDeliveryCouponsTab({
                     !ativo ? 'opacity-60' : ''
                   }`}
                 >
-                  <div>
-                    <div className="flex items-center gap-2">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
                       <span className="rounded-lg bg-[#FDF4F3] border border-[#F3DFDD] px-2.5 py-0.5 text-xs font-extrabold text-[#D66D69]">
                         {codigoCupom}
                       </span>
                       <span className="text-xs font-bold text-[#4A2518]">
                         {isPct ? `${valorCupom}% OFF` : `${formatCurrency(valorCupom)} OFF`}
                       </span>
+                      {vencido && (
+                        <span className="rounded-full bg-rose-100 text-rose-700 px-2 py-0.5 text-[10px] font-bold">
+                          Vencido
+                        </span>
+                      )}
+                      {!ativo && (
+                        <span className="rounded-full bg-[#EAE0DC] text-[#8C6E63] px-2 py-0.5 text-[10px] font-bold">
+                          Inativo
+                        </span>
+                      )}
                     </div>
-                    <p className="mt-1 text-[11px] text-[#8C6E63]">
-                      Mínimo: {formatCurrency(minCupom)} •{' '}
-                      {ativo ? 'Ativo' : 'Desativado'}
-                    </p>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#8C6E63]">
+                      <span>Mínimo: {formatCurrency(minCupom)}</span>
+                      <span className="inline-flex items-center gap-1">
+                        <Hash className="w-3 h-3 text-[#E08A87]" />
+                        {usosMax <= 0
+                          ? `Usos: ${usosAtuais} (Ilimitado)`
+                          : `Usos: ${usosAtuais} / ${usosMax}`}
+                      </span>
+                      <span
+                        className={`inline-flex items-center gap-1 ${
+                          vencido ? 'text-rose-600 font-semibold' : ''
+                        }`}
+                      >
+                        <Calendar className="w-3 h-3 text-[#E08A87]" />
+                        {validadeBr ? `Validade: ${validadeBr}` : 'Sem validade'}
+                      </span>
+                    </div>
                   </div>
 
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"
                       onClick={() =>
@@ -242,9 +318,9 @@ export default function AdminDeliveryCouponsTab({
                           Tipo: isPct ? 'PERCENTUAL' : 'FIXO',
                           Valor: valorCupom,
                           Valor_Minimo: minCupom,
-                          Usos_Maximos: c.Usos_Maximos ?? '',
-                          Usos_Atuais: c.Usos_Atuais ?? 0,
-                          Validade: c.Validade || '',
+                          Usos_Maximos: usosMax,
+                          Usos_Atuais: usosAtuais,
+                          Validade: validadeInput,
                           Ativo: ativo ? 'SIM' : 'NÃO',
                         })
                       }
@@ -408,7 +484,10 @@ export default function AdminDeliveryCouponsTab({
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <form onSubmit={handleSubmitCupom} className="p-5 space-y-3.5">
+            <form
+              onSubmit={handleSubmitCupom}
+              className="p-5 space-y-3.5 max-h-[80vh] overflow-y-auto"
+            >
               <div>
                 <label className="block text-xs font-bold text-[#4A2518] mb-1">
                   Código do Cupom *
@@ -420,7 +499,7 @@ export default function AdminDeliveryCouponsTab({
                   onChange={(e) =>
                     setEditingCupom({
                       ...editingCupom,
-                      Codigo: e.target.value.toUpperCase(),
+                      Codigo: e.target.value.replace(/\s+/g, '').toUpperCase(),
                     })
                   }
                   placeholder="EX: JANE10"
@@ -463,23 +542,123 @@ export default function AdminDeliveryCouponsTab({
                 </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-[#4A2518] mb-1">
-                  Pedido Mínimo para usar (R$)
-                </label>
-                <input
-                  type="number"
-                  step="1"
-                  min="0"
-                  value={editingCupom.Valor_Minimo}
-                  onChange={(e) =>
-                    setEditingCupom({
-                      ...editingCupom,
-                      Valor_Minimo: e.target.value,
-                    })
-                  }
-                  className="w-full rounded-xl bg-[#FAF7F5] border border-[#F3DFDD] px-3.5 py-2.5 text-sm"
-                />
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-[#4A2518] mb-1">
+                    Pedido Mínimo (R$)
+                  </label>
+                  <input
+                    type="number"
+                    step="1"
+                    min="0"
+                    value={editingCupom.Valor_Minimo}
+                    onChange={(e) =>
+                      setEditingCupom({
+                        ...editingCupom,
+                        Valor_Minimo: e.target.value,
+                      })
+                    }
+                    className="w-full rounded-xl bg-[#FAF7F5] border border-[#F3DFDD] px-3.5 py-2.5 text-sm"
+                  />
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-bold text-[#4A2518]">
+                      Validade
+                    </label>
+                    {editingCupom.Validade && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setEditingCupom({ ...editingCupom, Validade: '' })
+                        }
+                        className="text-[11px] font-semibold text-[#D66D69] hover:underline"
+                      >
+                        Limpar
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    type="date"
+                    value={toDateInputValue(editingCupom.Validade)}
+                    onChange={(e) =>
+                      setEditingCupom({
+                        ...editingCupom,
+                        Validade: e.target.value,
+                      })
+                    }
+                    className="w-full rounded-xl bg-[#FAF7F5] border border-[#F3DFDD] px-3 py-2.5 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-bold text-[#4A2518]">
+                      Usos Máximos
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEditingCupom({ ...editingCupom, Usos_Maximos: 0 })
+                      }
+                      className="text-[11px] font-semibold text-[#D66D69] hover:underline"
+                    >
+                      Ilimitado (0)
+                    </button>
+                  </div>
+                  <input
+                    type="number"
+                    step="1"
+                    min="0"
+                    value={editingCupom.Usos_Maximos}
+                    onChange={(e) =>
+                      setEditingCupom({
+                        ...editingCupom,
+                        Usos_Maximos: e.target.value,
+                      })
+                    }
+                    className="w-full rounded-xl bg-[#FAF7F5] border border-[#F3DFDD] px-3.5 py-2.5 text-sm"
+                  />
+                  <p className="mt-1 text-[10px] text-[#8C6E63]">
+                    0 = sem limite de usos
+                  </p>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-bold text-[#4A2518]">
+                      Usos Atuais
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setEditingCupom({ ...editingCupom, Usos_Atuais: 0 })
+                      }
+                      className="text-[11px] font-semibold text-[#D66D69] hover:underline"
+                    >
+                      Zerar
+                    </button>
+                  </div>
+                  <input
+                    type="number"
+                    step="1"
+                    min="0"
+                    value={editingCupom.Usos_Atuais}
+                    onChange={(e) =>
+                      setEditingCupom({
+                        ...editingCupom,
+                        Usos_Atuais: e.target.value,
+                      })
+                    }
+                    className="w-full rounded-xl bg-[#FAF7F5] border border-[#F3DFDD] px-3.5 py-2.5 text-sm"
+                  />
+                  <p className="mt-1 text-[10px] text-[#8C6E63]">
+                    Contador atual na planilha
+                  </p>
+                </div>
               </div>
 
               <label className="flex items-center justify-between rounded-xl bg-[#FAF7F5] border border-[#F3DFDD] px-3.5 py-2.5 cursor-pointer">
