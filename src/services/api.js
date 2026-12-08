@@ -149,13 +149,14 @@ export async function getAdminData(pin) {
   return apiGet({ action: 'getAdminData', pin: String(pin) });
 }
 
-export async function adminAction(action, pin, dados) {
+export async function adminAction(action, pin, dados, extraRootFields = {}) {
   if (isMockMode()) {
     return { status: 'sucesso', mensagem: 'Operação simulada no modo demonstração.' };
   }
   return apiPost({
     action,
     pin: String(pin),
+    ...extraRootFields,
     dados,
   });
 }

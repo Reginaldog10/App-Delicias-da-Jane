@@ -31,16 +31,45 @@ export default function AdminDeliveryCouponsTab({
 
   const handleSubmitCupom = async (e) => {
     e.preventDefault();
-    if (!editingCupom.Codigo.trim()) return;
+    const codigoClean = String(editingCupom.Codigo || '').trim().toUpperCase();
+    if (!codigoClean) return;
     setSaving(true);
     try {
-      await onSaveCupom({
-        ...editingCupom,
-        Codigo: editingCupom.Codigo.trim().toUpperCase(),
-        Valor: parseNumber(editingCupom.Valor, 0),
-        Valor_Minimo: parseNumber(editingCupom.Valor_Minimo, 0),
-      });
-      setEditingCupom(null);
+      const tipoDesconto = editingCupom.Tipo || 'PERCENTUAL';
+      const valorDesconto = parseNumber(editingCupom.Valor, 0);
+      const pedidoMinimo = parseNumber(editingCupom.Valor_Minimo, 0);
+      const usosMaximos =
+        editingCupom.Usos_Maximos !== '' && editingCupom.Usos_Maximos !== undefined
+          ? parseNumber(editingCupom.Usos_Maximos, 0)
+          : '';
+      const usosAtuais = parseNumber(editingCupom.Usos_Atuais, 0);
+      const validade = String(editingCupom.Validade || '').trim();
+
+      const payload = {
+        ID_Cupom: editingCupom.ID_Cupom || '',
+        Codigo_Cupom: codigoClean,
+        Codigo: codigoClean,
+        Tipo_Desconto: tipoDesconto,
+        Tipo: tipoDesconto,
+        Valor_Desconto: valorDesconto,
+        Valor: valorDesconto,
+        Pedido_Minimo: pedidoMinimo,
+        Valor_Minimo: pedidoMinimo,
+        Usos_Maximos: usosMaximos,
+        Usos_Atuais: usosAtuais,
+        Validade: validade,
+        Ativo: editingCupom.Ativo || 'SIM',
+      };
+
+      if (editingCupom.codigoOriginal) {
+        payload.codigoOriginal = editingCupom.codigoOriginal;
+        payload.codigoAntigo = editingCupom.codigoOriginal;
+      }
+
+      const ok = await onSaveCupom(payload);
+      if (ok !== false) {
+        setEditingCupom(null);
+      }
     } finally {
       setSaving(false);
     }
@@ -147,10 +176,14 @@ export default function AdminDeliveryCouponsTab({
             onClick={() =>
               setEditingCupom({
                 ID_Cupom: '',
+                codigoOriginal: '',
                 Codigo: '',
                 Tipo: 'PERCENTUAL',
                 Valor: '',
                 Valor_Minimo: 0,
+                Usos_Maximos: '',
+                Usos_Atuais: 0,
+                Validade: '',
                 Ativo: 'SIM',
               })
             }
@@ -169,10 +202,16 @@ export default function AdminDeliveryCouponsTab({
           ) : (
             cupons.map((c) => {
               const ativo = isSim(c.Ativo);
-              const isPct = String(c.Tipo || '').toUpperCase().includes('PERC');
+              const codigoCupom = String(
+                c.Codigo_Cupom || c.Codigo || c.codigo || ''
+              ).trim();
+              const tipoCupom = c.Tipo_Desconto || c.Tipo || 'PERCENTUAL';
+              const valorCupom = c.Valor_Desconto ?? c.Valor ?? 0;
+              const minCupom = c.Pedido_Minimo ?? c.Valor_Minimo ?? 0;
+              const isPct = String(tipoCupom).toUpperCase().includes('PERC');
               return (
                 <div
-                  key={c.ID_Cupom || c.Codigo}
+                  key={c.ID_Cupom || codigoCupom}
                   className={`rounded-2xl bg-white border border-[#F3DFDD] p-3.5 shadow-soft flex items-center justify-between gap-3 ${
                     !ativo ? 'opacity-60' : ''
                   }`}
@@ -180,14 +219,14 @@ export default function AdminDeliveryCouponsTab({
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="rounded-lg bg-[#FDF4F3] border border-[#F3DFDD] px-2.5 py-0.5 text-xs font-extrabold text-[#D66D69]">
-                        {c.Codigo}
+                        {codigoCupom}
                       </span>
                       <span className="text-xs font-bold text-[#4A2518]">
-                        {isPct ? `${c.Valor}% OFF` : `${formatCurrency(c.Valor)} OFF`}
+                        {isPct ? `${valorCupom}% OFF` : `${formatCurrency(valorCupom)} OFF`}
                       </span>
                     </div>
                     <p className="mt-1 text-[11px] text-[#8C6E63]">
-                      Mínimo: {formatCurrency(c.Valor_Minimo || 0)} •{' '}
+                      Mínimo: {formatCurrency(minCupom)} •{' '}
                       {ativo ? 'Ativo' : 'Desativado'}
                     </p>
                   </div>
@@ -198,10 +237,14 @@ export default function AdminDeliveryCouponsTab({
                       onClick={() =>
                         setEditingCupom({
                           ID_Cupom: c.ID_Cupom || '',
-                          Codigo: c.Codigo || '',
+                          codigoOriginal: codigoCupom,
+                          Codigo: codigoCupom,
                           Tipo: isPct ? 'PERCENTUAL' : 'FIXO',
-                          Valor: c.Valor ?? '',
-                          Valor_Minimo: c.Valor_Minimo ?? 0,
+                          Valor: valorCupom,
+                          Valor_Minimo: minCupom,
+                          Usos_Maximos: c.Usos_Maximos ?? '',
+                          Usos_Atuais: c.Usos_Atuais ?? 0,
+                          Validade: c.Validade || '',
                           Ativo: ativo ? 'SIM' : 'NÃO',
                         })
                       }
@@ -213,8 +256,8 @@ export default function AdminDeliveryCouponsTab({
                     <button
                       type="button"
                       onClick={() => {
-                        if (window.confirm(`Excluir o cupom "${c.Codigo}"?`)) {
-                          onDeleteCupom(c.ID_Cupom || c.Codigo);
+                        if (window.confirm(`Excluir o cupom "${codigoCupom}"?`)) {
+                          onDeleteCupom(c);
                         }
                       }}
                       className="p-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600"
@@ -353,7 +396,9 @@ export default function AdminDeliveryCouponsTab({
           >
             <div className="flex items-center justify-between px-5 py-4 border-b border-[#F3DFDD] bg-[#FDF4F3]">
               <h3 className="font-display text-lg font-bold text-[#4A2518]">
-                {editingCupom.ID_Cupom ? 'Editar Cupom' : 'Novo Cupom'}
+                {editingCupom.codigoOriginal || editingCupom.ID_Cupom
+                  ? 'Editar Cupom'
+                  : 'Novo Cupom'}
               </h3>
               <button
                 type="button"

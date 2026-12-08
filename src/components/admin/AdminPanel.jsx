@@ -83,9 +83,15 @@ export default function AdminPanel({
     }
   };
 
-  const runAdminMutation = async (action, dados, successMsg, newPin = null) => {
+  const runAdminMutation = async (
+    action,
+    dados,
+    successMsg,
+    newPin = null,
+    extraRootFields = {}
+  ) => {
     try {
-      const res = await adminAction(action, activePin, dados);
+      const res = await adminAction(action, activePin, dados, extraRootFields);
       if (res && res.status === 'erro') {
         onShowToast(res.mensagem || 'Erro ao salvar alteração.', 'error');
         return false;
@@ -280,13 +286,16 @@ export default function AdminPanel({
                     : 'Novo produto cadastrado!'
                 )
               }
-              onDeleteProduct={(idProduto) =>
-                runAdminMutation(
+              onDeleteProduct={(idProduto) => {
+                const cleanId = String(idProduto || '').trim();
+                return runAdminMutation(
                   'excluirProduto',
-                  { idProduto, ID_Produto: idProduto },
-                  'Produto excluído.'
-                )
-              }
+                  { id: cleanId, idProduto: cleanId, ID_Produto: cleanId },
+                  'Produto excluído.',
+                  null,
+                  { id: cleanId }
+                );
+              }}
             />
           )}
 
@@ -300,13 +309,16 @@ export default function AdminPanel({
                   'Categoria salva com sucesso!'
                 )
               }
-              onDeleteCategory={(idCategoria) =>
-                runAdminMutation(
+              onDeleteCategory={(idCategoria) => {
+                const cleanId = String(idCategoria || '').trim();
+                return runAdminMutation(
                   'excluirCategoria',
-                  { idCategoria, ID_Categoria: idCategoria },
-                  'Categoria excluída.'
-                )
-              }
+                  { id: cleanId, idCategoria: cleanId, ID_Categoria: cleanId },
+                  'Categoria excluída.',
+                  null,
+                  { id: cleanId }
+                );
+              }}
             />
           )}
 
@@ -317,23 +329,51 @@ export default function AdminPanel({
               onSaveBairro={(dados) =>
                 runAdminMutation('salvarBairro', dados, 'Bairro salvo com sucesso!')
               }
-              onDeleteBairro={(idBairro) =>
-                runAdminMutation(
+              onDeleteBairro={(idBairro) => {
+                const cleanId = String(idBairro || '').trim();
+                return runAdminMutation(
                   'excluirBairro',
-                  { idBairro, ID_Bairro: idBairro },
-                  'Bairro excluído.'
-                )
-              }
+                  { id: cleanId, idBairro: cleanId, ID_Bairro: cleanId },
+                  'Bairro excluído.',
+                  null,
+                  { id: cleanId }
+                );
+              }}
               onSaveCupom={(dados) =>
                 runAdminMutation('salvarCupom', dados, 'Cupom salvo com sucesso!')
               }
-              onDeleteCupom={(idCupom) =>
-                runAdminMutation(
+              onDeleteCupom={(cupomOrCode) => {
+                const codigoClean = String(
+                  typeof cupomOrCode === 'object' && cupomOrCode !== null
+                    ? cupomOrCode.Codigo_Cupom ||
+                        cupomOrCode.Codigo ||
+                        cupomOrCode.codigo ||
+                        cupomOrCode.ID_Cupom ||
+                        cupomOrCode.id ||
+                        ''
+                    : cupomOrCode || ''
+                ).trim();
+                if (!codigoClean) {
+                  onShowToast('Código do cupom não identificado.', 'error');
+                  return Promise.resolve(false);
+                }
+                const idCupom =
+                  typeof cupomOrCode === 'object' && cupomOrCode !== null
+                    ? String(cupomOrCode.ID_Cupom || codigoClean).trim()
+                    : codigoClean;
+                return runAdminMutation(
                   'excluirCupom',
-                  { idCupom, ID_Cupom: idCupom },
-                  'Cupom excluído.'
-                )
-              }
+                  {
+                    codigo: codigoClean,
+                    Codigo_Cupom: codigoClean,
+                    idCupom,
+                    ID_Cupom: idCupom,
+                  },
+                  'Cupom excluído.',
+                  null,
+                  { codigo: codigoClean }
+                );
+              }}
             />
           )}
 
